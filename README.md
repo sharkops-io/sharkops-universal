@@ -756,6 +756,11 @@ extraVolumeMounts:
 | `serviceAccount.create` | Create service account | `true` |
 | `serviceAccount.annotations` | Service account annotations | `{}` |
 | `serviceAccount.name` | Service account name | `""` (auto-generated) |
+| `serviceAccount.automount` | Mount the ServiceAccount token into the pod | `true` |
+
+Set `serviceAccount.automount: false` for an app that never calls the Kubernetes API. Kubernetes mounts a token into every pod by default, and a token the app doesn't use is only useful to whoever breaks into the pod: even with no RBAC of its own, it can still read the API's discovery endpoints and anything granted to all service accounts.
+
+**Only `false` renders** (`automountServiceAccountToken: false` on the pod template), for the same reason as `enableServiceLinks`: emitting the Kubernetes default would roll every existing release. A `null` counts as unset. `false` together with `rbac.clusterRole.enabled: true` fails the render, because the ClusterRole would be granted to a token the pod never gets.
 
 ### ServiceMonitor (Prometheus Operator)
 

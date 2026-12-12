@@ -131,6 +131,16 @@ spec:
       {{- if and (kindIs "bool" .Values.enableServiceLinks) (not .Values.enableServiceLinks) }}
       enableServiceLinks: false
       {{- end }}
+      {{- /*
+      Same shape as enableServiceLinks: only an explicit false renders, so the
+      default leaves every existing release's pod template unchanged.
+      */}}
+      {{- if and (kindIs "bool" .Values.serviceAccount.automount) (not .Values.serviceAccount.automount) }}
+      {{- if .Values.rbac.clusterRole.enabled }}
+      {{- fail "sharkops-universal: serviceAccount.automount: false with rbac.clusterRole.enabled: true -- the ClusterRole is granted to a token the pod would never get. Drop one of them." }}
+      {{- end }}
+      automountServiceAccountToken: false
+      {{- end }}
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ . }}
       {{- end }}
