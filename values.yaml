@@ -346,6 +346,21 @@ affinity: {}
 # Runtime class — set to "nvidia" when using the NVIDIA device plugin
 runtimeClassName: ""
 
+# Run the pod in its own user namespace (pod spec hostUsers, GA in Kubernetes
+# 1.36). uid 0..65535 inside map to a range of high uids on the node that no
+# other pod shares, so a container escape lands as an unprivileged user that
+# owns nothing on the node. File ownership on volumes is unchanged (the
+# kubelet idmaps the mounts).
+#
+# Every volume of the pod must support idmap mounts: ext4, xfs, btrfs, tmpfs
+# (emptyDir medium Memory, Secrets, projected) and overlayfs do; NFS and
+# SMB/CIFS do not, and the pod then fails to start with
+# "failed to set MOUNT_ATTR_IDMAP ... invalid argument".
+#
+# Only `false` renders. Leaving it true emits nothing, because emitting the
+# Kubernetes default would change every consumer's pod template and roll them.
+hostUsers: true
+
 # Extra volumes injected into the pod spec (any Kubernetes volume type)
 extraVolumes: []
 

@@ -141,6 +141,16 @@ spec:
       {{- end }}
       automountServiceAccountToken: false
       {{- end }}
+      {{- /*
+      hostUsers: false runs the pod in its own user namespace (Kubernetes 1.36
+      GA). Same shape again: only an explicit false renders, because emitting
+      the default would change every consumer's pod template and roll them.
+      Kubernetes refuses it together with host namespaces, and the pod only
+      starts if every volume supports idmap mounts (see README).
+      */}}
+      {{- if and (kindIs "bool" .Values.hostUsers) (not .Values.hostUsers) }}
+      hostUsers: false
+      {{- end }}
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ . }}
       {{- end }}
