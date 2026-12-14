@@ -728,6 +728,27 @@ Set to `nvidia` when using the [NVIDIA device plugin](https://github.com/NVIDIA/
 runtimeClassName: nvidia
 ```
 
+### User Namespace
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `hostUsers` | Set `false` to run the pod in its own user namespace | `true` |
+
+With `hostUsers: false` (pod user namespaces, GA in Kubernetes 1.36) uid 0-65535 inside the pod map to a range of high uids on the node that no other pod shares. The app still sees the uid it runs as, and files on its volumes keep their owners (the kubelet idmaps the mounts), but a process that escapes the container lands on the node as an unprivileged user that owns nothing there. It is worth setting on anything exposed to the internet.
+
+```yaml
+hostUsers: false
+```
+
+Requirements and limits:
+
+- Kubernetes 1.33+ with the `UserNamespacesSupport` feature gate (on by default from 1.33, GA in 1.36), Linux 6.3+, containerd 2.0+ or CRI-O 1.25+, runc 1.2+ or crun 1.9+.
+- **Every volume must support idmap mounts.** ext4, xfs, btrfs, tmpfs and overlayfs do, which covers most block-storage PVCs, `emptyDir`, Secrets, ConfigMaps and projected volumes. **NFS and SMB/CIFS do not**: a pod that mounts one fails to start with `failed to set MOUNT_ATTR_IDMAP ... invalid argument`. Check `persistence`, `additionalVolumes` and `extraVolumes` before turning it on.
+- Kubernetes refuses it together with `hostNetwork`, `hostPID`, `hostIPC` or raw block `volumeDevices`.
+- Pod Security `restricted` still applies, except that `runAsNonRoot`/`runAsUser` are not checked for such pods (root inside is not root on the node).
+
+**Only `false` renders**, for the same reason as `enableServiceLinks`: emitting the default would change every consumer's pod template and roll them. A `null` is treated as unset.
+
 ### Extra Volumes and Volume Mounts
 
 These inject arbitrary Kubernetes volumes into the pod spec and the main container. Any Kubernetes volume type is supported (`emptyDir`, `hostPath`, `configMap`, `nfs`, etc.).

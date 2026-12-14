@@ -1,0 +1,44 @@
+suite: test hostUsers
+templates:
+  - deployment.yaml
+tests:
+  # Same load-bearing rule as enableServiceLinks and serviceAccount.automount:
+  # emitting the Kubernetes default (true) would change every existing
+  # release's pod template and roll it for no behavioural difference.
+  - it: should not render the key at all by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.hostUsers
+
+  - it: should still render nothing when explicitly set to true
+    set:
+      hostUsers: true
+    asserts:
+      - notExists:
+          path: spec.template.spec.hostUsers
+
+  - it: should render false when explicitly disabled
+    set:
+      hostUsers: false
+    asserts:
+      - equal:
+          path: spec.template.spec.hostUsers
+          value: false
+
+  # `not nil` is true in Go templates: without the kindIs guard a null would
+  # silently move the pod into a user namespace.
+  - it: should treat null as unset rather than as false
+    set:
+      hostUsers: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.hostUsers
+
+  - it: should apply to a DaemonSet as well
+    set:
+      kind: DaemonSet
+      hostUsers: false
+    asserts:
+      - equal:
+          path: spec.template.spec.hostUsers
+          value: false
