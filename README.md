@@ -85,7 +85,7 @@ helm install my-app ./sharkops-universal \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `image.repository` | Docker image repository | `""` |
+| `image.repository` | Docker image repository. Its last segment also names the main container, with every run of characters a container name can't hold (such as `.` and `_`) turned into `-`, so `ggml-org/llama.cpp` runs as `llama-cpp` | `""` |
 | `image.tag` | Image tag | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `image.pullSecrets` | Image pull secrets | `[]` |

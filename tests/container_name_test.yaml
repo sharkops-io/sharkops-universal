@@ -1,0 +1,66 @@
+suite: test main container name
+templates:
+  - deployment.yaml
+tests:
+  - it: keeps an already valid name unchanged
+    set:
+      image:
+        repository: ghcr.io/example/my-app
+        tag: latest
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: my-app
+
+  - it: replaces dots, which a container name may not contain
+    set:
+      image:
+        repository: ghcr.io/ggml-org/llama.cpp
+        tag: server
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: llama-cpp
+
+  - it: replaces underscores and collapses runs into one dash
+    set:
+      image:
+        repository: docker.io/example/my__app.v2
+        tag: latest
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: my-app-v2
+
+  - it: lowercases and trims dashes from the ends
+    set:
+      image:
+        repository: example/_My.App_
+        tag: latest
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: my-app
+
+  - it: does not change the deployment name
+    release:
+      name: rel
+    set:
+      image:
+        repository: ghcr.io/ggml-org/llama.cpp
+        tag: server
+    asserts:
+      - equal:
+          path: metadata.name
+          value: rel-llama.cpp
+
+  - it: applies to a DaemonSet as well
+    set:
+      kind: DaemonSet
+      image:
+        repository: ghcr.io/ggml-org/llama.cpp
+        tag: server
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: llama-cpp

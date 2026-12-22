@@ -94,6 +94,19 @@ Create a short app name based on the image repository
 {{- end }}
 
 {{/*
+Main container name. A container name must be a DNS-1123 label (lowercase
+letters, digits and "-", at most 63 characters, starting and ending with a
+letter or digit), but image names may contain "." and "_" (llama.cpp,
+my_app). Every run of other characters becomes "-", so such images install
+instead of failing validation. Names that were already valid are unchanged,
+so existing releases keep their pod template.
+*/}}
+{{- define "common.names.containerName" -}}
+{{- $name := regexReplaceAll "[^a-z0-9-]+" (include "common.names.appName" . | lower) "-" | trunc 63 | trimAll "-" }}
+{{- default "app" $name }}
+{{- end }}
+
+{{/*
 Deployment name. fullnameOverride wins, so one value names every object in the
 release. Otherwise it is <release>-<last segment of image.repository>, kept as
 the default so existing releases keep their Deployment names.
